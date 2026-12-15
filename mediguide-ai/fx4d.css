@@ -1,0 +1,35 @@
+/* 4D background + switchable colour themes. Loaded after style.css so it wins. */
+:root{--g1:#eef2ff;--g2:#fdf2f8;--g3:#ecfeff;--n1:#312e81;--n2:#6d28d9;--h1:#4c1d95;--b1:#4f46e5;--b2:#c026d3;--card:rgba(255,255,255,.78);--ink:#14213d}
+body{background:linear-gradient(135deg,var(--g1),var(--g2),var(--g3)) fixed;color:var(--ink)}
+nav{background:linear-gradient(180deg,var(--n1),var(--n2))}nav a.on{color:var(--n2)}
+h1{color:var(--h1)}button,.btn{background:linear-gradient(90deg,var(--b1),var(--b2))}
+#fx-bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+.card{background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.models4d{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));text-align:center}
+.models4d figure{margin:0}.models4d canvas{filter:drop-shadow(0 6px 14px rgba(79,70,229,.25))}
+#fx-ui{position:fixed;right:14px;bottom:14px;z-index:50;font-size:13px}
+#fx-toggle{border-radius:999px;padding:9px 14px;box-shadow:0 4px 16px #0003}
+#fx-panel{position:absolute;right:0;bottom:46px;width:230px;background:#fff;color:#14213d;border-radius:14px;padding:12px;box-shadow:0 8px 28px #0004}
+#fx-panel[hidden]{display:none}
+#fx-sw{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#fx-sw button{color:#fff;padding:8px 6px;border:2px solid transparent;font-size:12px}
+#fx-sw button.sel{border-color:#14213d;box-shadow:0 0 0 2px #fff inset}
+#fx-panel label{display:flex;gap:8px;align-items:center}#fx-panel input{width:auto;margin:0}
+@media(max-width:760px){#fx-ui{bottom:150px}}
+
+/* Midnight (dark) theme */
+:root[data-theme=midnight]{--card:rgba(18,22,48,.72);--ink:#e5e7ff}
+[data-theme=midnight] small,[data-theme=midnight] figcaption{color:#aab0d8}
+[data-theme=midnight] input,[data-theme=midnight] select,[data-theme=midnight] textarea{background:#12183a;color:#e5e7ff;border-color:#3b4170}
+[data-theme=midnight] th{background:#262b5c;color:#ddd6fe}
+[data-theme=midnight] td,[data-theme=midnight] th,[data-theme=midnight] li{border-color:#2f3563}
+[data-theme=midnight] tbody tr:nth-child(even){background:#ffffff08}
+[data-theme=midnight] dialog{background:#12183a;color:#e5e7ff}
+[data-theme=midnight] .off{background:#2a2f63;color:#ddd6fe}
+[data-theme=midnight] nav a.on{background:#e5e7ff;color:#1e1b4b}
+[data-theme=midnight] .Normal{color:#4ade80}[data-theme=midnight] .Review{color:#fbbf24}[data-theme=midnight] .Urgent{color:#f87171}
+[data-theme=midnight] #fx-panel{background:#12183a;color:#e5e7ff}
+[data-theme=midnight] #fx-sw button.sel{border-color:#fff;box-shadow:none}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+figcaption b{display:block}figcaption small{display:block;font-size:12px}
+.models4d{grid-template-columns:repeat(4,1fr)}@media(max-width:760px){.models4d{grid-template-columns:repeat(2,1fr)}}

@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in - MediGuide AI</title><link rel="stylesheet" href="fx4d.css"><link rel="stylesheet" href="login.css"></head>
+<body data-page="login">
+<div id="inbox" aria-live="polite"></div>
+<main class="lg">
+  <section class="hero">
+    <div class="logo"><img src="logo.jpg" alt="">MediGuide <b>AI</b></div>
+    <h1 id="greet">Welcome</h1>
+    <p class="tag" id="tag">Spot urgent patients sooner.</p>
+    <canvas data-4d="tesseract" width="300" height="300" aria-label="Rotating 4D cube"></canvas>
+    <ul class="pts"><li>Vitals screening with Normal / Review / Urgent alerts</li><li>Live appointment charts for every doctor</li><li>Voice and text assistant for clinic questions</li></ul>
+  </section>
+  <section class="panel">
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="t-in" class="on">Sign in</button><button type="button" role="tab" id="t-up">Create account</button></div>
+
+    <form id="f-in" novalidate>
+      <label>Email<input id="in-email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+      <label id="pw-wrap">Password<span class="pw"><input id="in-pw" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="eye" data-eye="in-pw" aria-label="Show password">&#128065;</button></span></label>
+      <label class="chk"><input type="checkbox" id="in-rem" checked> Keep me signed in on this browser</label>
+      <button class="go" id="in-go">Sign in</button>
+      <button type="button" class="alt" id="in-otp">&#9993; Email me a one-time code instead</button>
+      <button type="button" class="alt" id="guest">Try the demo without an account</button>
+    </form>
+
+    <form id="f-up" novalidate hidden>
+      <label>Full name<input id="up-name" autocomplete="name" placeholder="Your name" required></label>
+      <label>Your email<input id="up-email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+      <fieldset><legend>I am a</legend><div class="roles" id="roles"></div></fieldset>
+      <label>Password<span class="pw"><input id="up-pw" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button type="button" class="eye" data-eye="up-pw" aria-label="Show password">&#128065;</button></span></label>
+      <div class="meter"><i id="meter"></i></div><small id="mtxt">Use 8+ characters with letters and numbers.</small>
+      <label>Confirm password<input id="up-pw2" type="password" autocomplete="new-password" placeholder="Repeat password"></label>
+      <button class="go" id="up-go">Create account and verify email</button>
+    </form>
+
+    <form id="f-otp" novalidate hidden>
+      <h2>Check your email</h2>
+      <p>Enter the 6-digit code for <b id="otp-to"></b>.</p>
+      <div class="otp" id="otp"></div>
+      <button class="go" id="otp-go">Verify and continue</button>
+      <button type="button" class="alt" id="otp-resend">Resend code</button>
+      <button type="button" class="alt" id="otp-back">Back</button>
+    </form>
+
+    <p id="msg" role="alert" aria-live="assertive"></p>
+    <small class="fine">Demo app: accounts and data stay in this browser. A real email service and server are needed to send real emails and keep data safe for many users.</small>
+  </section>
+</main>
+<script src="fx4d.js"></script><script src="login.js"></script>
+</body></html>
