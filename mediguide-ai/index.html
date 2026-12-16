@@ -1,1 +1,144 @@
-<!DOCTYPE html><html lang="en"><head><script src="auth.js"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard - MediGuide AI</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="fx4d.css"><link rel="stylesheet" href="appt-charts.css"></head><body data-page="index"><nav><div class="brand"><img src="logo.jpg" alt="">MediGuide <b>AI</b></div><a href="index.html" data-p="index">Dashboard</a><a href="departments.html" data-p="departments">Departments</a><a href="patients.html" data-p="patients">Patients</a><a href="appointments.html" data-p="appointments">Appointments</a><a href="health.html" data-p="health">Health check</a><a href="analytics.html" data-p="analytics">Analytics</a><a href="medicines.html" data-p="medicines">Medicines</a><a href="portals.html" data-p="portals">Portals</a><a href="assistant.html" data-p="assistant">AI assistant</a></nav><main><h1>Dashboard</h1><div class="stats" id="stats"></div><section class="card"><h2>3D models <small>drag to rotate</small></h2><div class="models"><figure title="Heart"><canvas data-model="heart" width="220" height="220" aria-label="Heart 3D model"></canvas><figcaption><b>Heart</b><small>Cardiac muscle</small></figcaption></figure><figure title="Capsule"><canvas data-model="capsule" width="220" height="220" aria-label="Capsule 3D model"></canvas><figcaption><b>Capsule</b><small>Medicine dose form</small></figcaption></figure><figure title="Atom"><canvas data-model="atom" width="220" height="220" aria-label="Atom 3D model"></canvas><figcaption><b>Atom</b><small>Basis of all matter</small></figcaption></figure><figure title="Globe"><canvas data-model="globe" width="220" height="220" aria-label="Globe 3D model"></canvas><figcaption><b>Globe</b><small>World health</small></figcaption></figure></div></section><section class="card"><h2>Real anatomy and lab models <small>each object is named; drag to rotate</small></h2><div class="models4d"><figure title="Brain"><canvas data-model="brain" width="220" height="220" aria-label="Brain 3D model"></canvas><figcaption><b>Brain</b><small>Controls the nervous system</small></figcaption></figure><figure title="Lungs"><canvas data-model="lungs" width="220" height="220" aria-label="Lungs 3D model"></canvas><figcaption><b>Lungs</b><small>Breathing organs</small></figcaption></figure><figure title="Kidney"><canvas data-model="kidney" width="220" height="220" aria-label="Kidney 3D model"></canvas><figcaption><b>Kidney</b><small>Filters blood</small></figcaption></figure><figure title="Eye"><canvas data-model="eye" width="220" height="220" aria-label="Eye 3D model"></canvas><figcaption><b>Eye</b><small>Vision organ</small></figcaption></figure><figure title="Virus"><canvas data-model="virus" width="220" height="220" aria-label="Virus 3D model"></canvas><figcaption><b>Virus</b><small>Spiked virus particle</small></figcaption></figure><figure title="Red blood cell"><canvas data-model="redcell" width="220" height="220" aria-label="Red blood cell 3D model"></canvas><figcaption><b>Red blood cell</b><small>Carries oxygen</small></figcaption></figure><figure title="Neuron"><canvas data-model="neuron" width="220" height="220" aria-label="Neuron 3D model"></canvas><figcaption><b>Neuron</b><small>Nerve cell</small></figcaption></figure><figure title="Syringe"><canvas data-model="syringe" width="220" height="220" aria-label="Syringe 3D model"></canvas><figcaption><b>Syringe</b><small>Injection tool</small></figcaption></figure></div></section><div class="two3"><section class="card"><h2>DNA double helix <small>genetic code model</small></h2><canvas id="dna" width="320" height="320"></canvas><small>Drag to rotate</small></section><section class="card"><h2>Appointments, next 7 days</h2><div id="week"></div></section></div><div class="two"><section class="card"><h2>Human anatomy <small>organs and joints</small></h2><img class="body" src="body.jpg" alt="Human anatomy"></section><div><section class="card"><h2>Priority alerts</h2><ul id="alerts"></ul></section><section class="card"><h2>Next appointments</h2><ul id="next"></ul></section><section class="card"><a class="btn" href="health.html">Check vitals</a> <a class="btn" href="assistant.html">Ask assistant</a></section></div></div></main><script src="app.js"></script><script src="extra.js"></script><script src="appt-charts.js"></script><script src="fx4d.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="auth.js">
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard - MediGuide AI</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fx4d.css">
+<link rel="stylesheet" href="appt-charts.css">
+</head>
+<body data-page="index">
+<nav>
+<div class="brand">
+<img src="logo.jpg" alt="">MediGuide <b>AI</b>
+</div>
+<a href="index.html" data-p="index">Dashboard</a>
+<a href="departments.html" data-p="departments">Departments</a>
+<a href="patients.html" data-p="patients">Patients</a>
+<a href="appointments.html" data-p="appointments">Appointments</a>
+<a href="health.html" 
+data-p="health">Health check</a>
+<a href="analytics.html" data-p="analytics">Analytics</a>
+<a href="medicines.html" data-p="medicines">Medicines</a>
+<a href="portals.html" data-p="portals">Portals</a>
+<a href="assistant.html" 
+data-p="assistant">AI assistant</a>
+</nav>
+<main>
+<h1>Dashboard</h1>
+<div class="stats" id="stats">
+</div>
+<section class="card">
+<h2>3D models <small>drag to rotate</small>
+</h2>
+<div class="models">
+<figure title="Heart">
+<canvas data-model="heart" width="220" height="220" aria-label="Heart 3D model">
+</canvas>
+<figcaption>
+<b>Heart</b>
+<small>Cardiac muscle</small>
+</figcaption>
+</figure>
+<figure title="Capsule">
+<canvas data-model="capsule" width="220" height="220" aria-label="Capsule 3D model">
+</canvas>
+<figcaption><b>Capsule</b><small>Medicine dose form</small>
+</figcaption>
+</figure>
+<figure title="Atom">
+<canvas data-model="atom" width="220" height="220" aria-label="Atom 3D model">
+</canvas>
+<figcaption>
+<b>Atom</b><small>Basis of all matter</small>
+</figcaption>
+</figure>
+<figure title="Globe"><canvas data-model="globe" width="220" height="220" aria-label="Globe 3D model">
+</canvas>
+<figcaption>
+<b>Globe</b>
+<small>World health</small>
+</figcaption>
+</figure>
+</div>
+</section>
+<section class="card">
+<h2>Real anatomy and lab models <small>each object is named; drag to rotate</small>
+</h2><div class="models4d">
+<figure title="Brain">
+<canvas data-model="brain" width="220" height="220" aria-label="Brain 3D model">
+</canvas>
+<figcaption>
+<b>Brain</b>
+<small>Controls the nervous system</small>
+</figcaption>
+</figure>
+<figure title="Lungs">
+<canvas data-model="lungs" width="220" height="220" aria-label="Lungs 3D model">
+</canvas>
+<figcaption>
+<b>Lungs</b>
+<small>Breathing organs</small>
+</figcaption>
+</figure>
+<figure title="Kidney">
+<canvas data-model="kidney" width="220" height="220" aria-label="Kidney 3D model">
+</canvas>
+<figcaption>
+<b>Kidney</b>
+<small>Filters blood</small>
+</figcaption>
+</figure>
+<figure title="Eye">
+<canvas data-model="eye" width="220" height="220" aria-label="Eye 3D model">
+</canvas>
+<figcaption>
+<b>Eye</b>
+<small>Vision organ</small>
+</figcaption>
+</figure>
+<figure title="Virus">
+<canvas data-model="virus" width="220" height="220" aria-label="Virus 3D model"></canvas>
+<figcaption>
+<b>Virus</b>
+<small>Spiked virus particle</small>
+</figcaption>
+</figure>
+<figure title="Red blood cell">
+<canvas data-model="redcell" width="220" height="220" aria-label="Red blood cell 3D model"></canvas>
+<figcaption>
+<b>Red blood cell</b>
+<small>Carries oxygen</small>
+</figcaption>
+</figure>
+<figure title="Neuron">
+<canvas data-model="neuron" width="220" height="220" aria-label="Neuron 3D model"></canvas>
+<figcaption>
+<b>Neuron</b>
+<small>Nerve cell</small>
+</figcaption>
+</figure>
+<figure title="Syringe">
+<canvas data-model="syringe" width="220" height="220" aria-label="Syringe 3D model"></canvas>
+<figcaption>
+<b>Syringe</b>
+<small>Injection tool</small>
+</figcaption>
+</figure>
+</div>
+</section>
+<div class="two3">
+<section class="card">
+<h2>DNA double helix <small>genetic code model</small>
+</h2><canvas id="dna" width="320" height="320">
+</canvas>
+<small>Drag to rotate</small></section>
+<section class="card"><h2>Appointments, next 7 days</h2><div id="week">
+</div>
+</section>
+</div>
+<div class="two"><section class="card">
+<h2>Human anatomy <small>organs and joints</small></h2><img class="body" src="body.jpg" alt="Human anatomy"></section><div><section class="card"><h2>Priority alerts</h2><ul id="alerts"></ul></section><section class="card"><h2>Next appointments</h2><ul id="next"></ul></section><section class="card"><a class="btn" href="health.html">Check vitals</a> <a class="btn" href="assistant.html">Ask assistant</a></section></div></div></main><script src="app.js"></script><script src="extra.js"></script><script src="appt-charts.js"></script><script src="fx4d.js"></script></body></html>
