@@ -1,4 +1,4 @@
-// Source: github.com/junioralive/Indian-Medicine-Dataset (MIT), see DATASET-LICENSE.txt
+// Source: github.com/Sarvesh Maruti Bhilare/Indian-Medicine-Dataset (MIT), see DATASET-LICENSE.txt
 
 const MEDS=[
 ["Augmentin 625 Duo Tablet","223.42","Glaxo SmithKline Pharmaceuticals Ltd","strip of 10 tablets","Amoxycillin (500mg) + Clavulanic Acid (125mg)"],
