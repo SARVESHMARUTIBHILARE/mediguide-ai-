@@ -566,3 +566,102 @@ function clearHistory(){
 }
 $i('clearhist').onclick=clearHistory;
 const newChat=()=>{if(busy)return;cur=null;renderAll();input.focus();app.classList.remove('open')};
+
+/* --------------------------------------------------------- attachments */
+function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('bad image'))};im.src=u})}
+function toJpeg(im,max,q){const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+function square(im,size){const c=document.createElement('canvas');c.width=c.height=size;const s=Math.min(im.width,im.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,size,size);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,size,size);return c.toDataURL('image/jpeg',.85)}
+async function addFiles(list){
+  for(const f of list){
+    if(pending.length>=4){toast('You can attach up to 4 files at a time');break}
+    try{
+      if(f.type.startsWith('image/')){const im=await loadImg(f);pending.push({kind:'image',name:f.name,file:f,thumb:toJpeg(im,360,.7)})}
+      else if(/\.(txt|csv)$/i.test(f.name)||f.type==='text/plain'||f.type==='text/csv')pending.push({kind:'text',name:f.name,text:(await f.text()).slice(0,8000)});
+      else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){if(f.size>8e6){toast('That PDF is larger than 8 MB');continue}pending.push({kind:'pdf',name:f.name,file:f})}
+      else toast('You can attach images, PDF, TXT and CSV files');
+    }catch{toast('That file could not be read')}
+  }
+  renderPreviews();
+}
+function renderPreviews(){
+  const box=$i('previews');box.hidden=!pending.length;
+  box.innerHTML=pending.map((a,i)=>`<div class="pv">${a.thumb?`<img src="${a.thumb}" alt="">`:`<span class="ficon">${ic('file',22)}</span>`}<span class="n">${esc(a.name)}</span><button type="button" class="rm" data-rm="${i}" aria-label="Remove ${esc(a.name)}">${ic('x',14)}</button></div>`).join('');
+  updateSend();
+}
+
+/* -------------------------------------------------------------- wiring */
+$i('composer').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(busy){busy.abort();return}
+  const t=input.value;input.value='';autosize();send(t);
+});
+function autosize(){input.style.height='auto';input.style.height=Math.min(200,input.scrollHeight)+'px';updateSend()}
+input.addEventListener('input',autosize);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)$i('composer').requestSubmit()}});
+input.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];if(f.length){e.preventDefault();addFiles(f)}});
+$i('attach').onclick=()=>$i('file').click();
+$i('file').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+scrollEl.addEventListener('scroll',()=>{stick=scrollEl.scrollHeight-scrollEl.scrollTop-scrollEl.clientHeight<90});
+$i('chatq').oninput=renderHistory;
+$i('newchat').onclick=newChat;$i('newchat2').onclick=newChat;
+$i('openside').onclick=()=>app.classList.add('open');
+$i('closeside').onclick=$i('scrim').onclick=()=>app.classList.remove('open');
+addEventListener('keydown',e=>{if(e.key==='Escape')app.classList.remove('open')});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,a');if(!b)return;
+  const d=b.dataset;
+  if(d.send!==undefined){send(d.send);return}
+  if(d.fill!==undefined){input.value=d.fill;autosize();input.focus();input.setSelectionRange(d.fill.length,d.fill.length);return}
+  if(d.rm!==undefined){pending.splice(+d.rm,1);renderPreviews();return}
+  if(d.chat){if(busy)return;const c=chats.find(c=>c.id===d.chat);if(c){cur=c;renderAll();app.classList.remove('open')}return}
+  if(d.delchat){const i=chats.findIndex(c=>c.id===d.delchat);if(i<0||!confirm('Delete this chat?'))return;if(chats[i]===cur){if(busy)return;cur=null}chats.splice(i,1);persist();renderAll();return}
+  if(d.copy!==undefined||d.regen!==undefined){
+    const row=b.closest('.msg'),m=cur?.messages[[...thread.children].indexOf(row)];if(!m)return;
+    if(d.regen!==undefined){regen();return}
+    const done=()=>toast('Copied');
+    (navigator.clipboard?.writeText(m.text||'').then(done,()=>toast('Could not copy'))||toast('Could not copy'));
+  }
+});
+
+// drag and drop
+let dragDepth=0;
+addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){dragDepth++;$i('drop').classList.add('on')}});
+addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)$i('drop').classList.remove('on')});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dragDepth=0;$i('drop').classList.remove('on');if(e.dataTransfer?.files?.length)addFiles([...e.dataTransfer.files])});
+
+// voice input
+{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$i('mic');
+  if(!SR)mic.hidden=true;else{let r=null;mic.onclick=()=>{
+    if(r){r.stop();return}
+    r=new SR();r.lang='en-IN';r.interimResults=false;mic.classList.add('on');
+    r.onresult=e=>{input.value=(input.value+' '+e.results[0][0].transcript).trim();autosize()};
+    r.onend=r.onerror=()=>{mic.classList.remove('on');r=null};
+    try{r.start()}catch{mic.classList.remove('on');r=null}
+  }}
+}
+
+// settings
+{
+  const dlg=$i('dlg'),f=$i('sform');
+  const open=()=>{f.theme.value=S.theme;f.wiki.checked=S.wiki;f.model.value=S.model;f.key.value='';$i('keystate').textContent=S.key?'A key is saved in this browser. Leave the box empty to keep it.':'No key saved. Answers use your clinic data and Wikipedia.';dlg.showModal()};
+  $i('opensettings').onclick=open;$i('sclose').onclick=()=>dlg.close();
+  f.onsubmit=e=>{
+    e.preventDefault();
+    S.theme=f.theme.value;S.wiki=f.wiki.checked;S.model=f.model.value.trim()||'claude-sonnet-5-5';
+    if(f.key.value.trim())S.key=f.key.value.trim();
+    saveS();applyTheme();applyLogo();dlg.close();renderAll();toast('Settings saved');
+  };
+  $i('rmkey').onclick=()=>{S.key='';saveS();$i('keystate').textContent='Key removed.';toast('Key removed')};
+  $i('logoreset').onclick=()=>{S.logo='';saveS();applyLogo();renderAll()};
+  $i('logofile').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';if(!file)return;
+    try{S.logo=square(await loadImg(file),256);saveS();applyLogo();renderAll();toast('Logo updated')}catch{toast('That image could not be read')}
+  };
+  $i('clearall').onclick=()=>{dlg.close();clearHistory()};
+}
+
+setBusy(false);renderAll();autosize();
+})();
