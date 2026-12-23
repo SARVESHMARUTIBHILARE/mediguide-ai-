@@ -482,7 +482,7 @@ const MEDS=[
 ["Fungis 100mg Capsule","150","Stallion Laboratories Pvt Ltd","strip of 4 capsules","Itraconazole (100mg)"],
 ["Febgout 40mg Tablet","110","Ajanta Pharma Ltd","strip of 10 tablets","Febuxostat (40mg)"],
 ["Fairy Gel","160","Tanzer Lifecare Pvt Ltd","tube of 20 gm Gel","Hydroquinone (2% w/w) + Mometasone (0.1% w/w)"],
-["Foxydol 10mg/10mg/2.5mg Tablet","30","Forgo Pharmaceuticals Pvt Ltd","strip of 10 tablets","Doxylamine (10mg) + Vitamin B6 (Pyridoxine) (10mg)"],3
+["Foxydol 10mg/10mg/2.5mg Tablet","30","Forgo Pharmaceuticals Pvt Ltd","strip of 10 tablets","Doxylamine (10mg) + Vitamin B6 (Pyridoxine) (10mg)"],
 ["Fixi S Injection","142.35","Excare Laboratories","vial of 1 ml Injection","Ceftriaxone (1000mg) + Sulbactam (500mg)"],
 ["Frimov 100 mg/500 mg Tablet","30","Magnachem Pharmaceuticals Pvt Ltd","strip of 10 tablets","Aceclofenac (100mg) + Paracetamol (500mg)"],
 ["Fungiret 1% Cream","149","Claret Life Sciences Llp","tube of 30 gm Cream","Luliconazole (1% w/w)"],
