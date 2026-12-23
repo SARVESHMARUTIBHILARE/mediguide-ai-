@@ -163,4 +163,3 @@ const MEDS=[
 ["Beta Good 16mg Tablet","75","Acinom Healthcare","strip of 10 tablets","Betahistine (16mg)"],
 ["Biolone 16mg Tablet","165","Bio Sciences Pharmakon","strip of 10 tablets","Methylprednisolone (16mg)"],
 ["Brozine D Plus Syrup","58","MHS Pharmaceuticals Pvt Ltd","bottle of 100 ml Syrup","Phenylephrine (5mg) + Chlorpheniramine Maleate (2mg)"],
-["Besoloc 10mg Tablet","44.6","East West Pharma","strip of 10 tablets","Bisoprolol (10mg)"
