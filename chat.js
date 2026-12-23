@@ -413,3 +413,156 @@ async function claude(text,atts,hist,onText,signal){
   }
   return full;
 }
+
+/* ------------------------------------------------------------ reply flow */
+async function reveal(bm,full,signal){
+  if(full.length>600||/\n\|/.test(full)||full.includes('```')){bm.text=full;paint(bm);return}
+  const step=Math.max(2,Math.ceil(full.length/80));
+  for(let i=0;i<full.length;i+=step){if(signal.aborted){bm.text=full.slice(0,i);paint(bm);return}bm.text=full.slice(0,i+step);paint(bm);await sleep(14)}
+  bm.text=full;paint(bm);
+}
+async function remote(text,atts,hist,bm,signal,prefix){
+  const join=t=>prefix?prefix+'\n\n---\n\n'+t:t;
+  let note='';
+  if(S.key){
+    try{bm.text=join('');const full=await claude(text,atts,hist,t=>{bm.text=join(t);paint(bm)},signal);bm.text=join(full||'(no answer)');paint(bm);return}
+    catch(e){if(e.name==='AbortError')throw e;note=`The Claude API did not answer (${e.message}). Showing a web result instead.\n\n`}
+  }
+  if(S.wiki){
+    try{
+      const r=await wiki(text,signal);
+      if(r.pages.length){
+        const p=r.pages[0],ex=p.extract.trim();
+        bm.card=okUrl(p.fullurl)?{url:p.fullurl,title:p.title,img:okUrl(p.thumbnail?.source)?p.thumbnail.source:''}:null;
+        bm.chips=r.pages.slice(1,4).map(x=>'Tell me about '+x.title);
+        await reveal(bm,join(note+`**${p.title}** · from Wikipedia\n\n${ex}`),signal);return;
+      }
+    }catch(e){if(e.name==='AbortError')throw e;note+="I couldn't reach the web search just now. Check your internet connection.\n\n"}
+  }
+  const link=`https://duckduckgo.com/?q=${encodeURIComponent(text.slice(0,120)).replace(/\(/g,'%28').replace(/\)/g,'%29')}`;
+  bm.text=join(note+`I couldn't find an answer to that in your clinic data${S.wiki?' or on Wikipedia':''}.\n\nTry rephrasing, type **help** to see what I can do, or [search the web](${link}).`);paint(bm);
+}
+async function reply(text,atts,hist,bm,signal){
+  const vision=atts.some(a=>a.kind==='image'||a.kind==='pdf');
+  const body=atts.map(a=>a.text||'').join('\n').trim();
+  const notes=[];
+  const pat=text&&db.patients.filter(p=>text.toLowerCase().includes(p.name.toLowerCase())).sort((a,b)=>b.name.length-a.name.length)[0];
+  if(atts.length&&pat){(pat.files=pat.files||[]).push(...atts.map(a=>({name:a.name,date:today()})));save();notes.push(`Noted the file name${atts.length>1?'s':''} on ${pat.name}'s record.`)}
+  if(S.key&&vision)return remote(text,atts,hist,bm,signal,notes.join(' '));
+  if(!S.key){
+    if(atts.some(a=>a.kind==='image'))notes.push("I received your photo, but I can't examine images without an AI key. You can add one in Settings.");
+    if(atts.some(a=>a.kind==='pdf'))notes.push("I received the PDF, but I can't read PDFs without an AI key. You can add one in Settings.");
+    if(body)notes.push('I checked the text in your file for keywords.');
+  }
+  const res=text?local(text):null;
+  if(res){bm.img=res.img;bm.model=res.model;bm.chips=res.chips;await reveal(bm,[notes.join(' '),res.md].filter(Boolean).join('\n\n'),signal);return}
+  const all=(text+' '+body).trim();
+  let prefix=notes.join(' ');
+  const sym=all&&(text?symptomReply(all):suggestSafe(body));
+  if(sym)prefix=[prefix,sym].filter(Boolean).join('\n\n');
+  const med=!sym&&text&&medBare(text.toLowerCase().trim());
+  if(med)prefix=[prefix,med].filter(Boolean).join('\n\n');
+  if(!text&&body&&!S.key){await reveal(bm,sym?prefix:[prefix,'I did not find symptoms in the file. Type them (for example "skin rash") and I will suggest a department and doctors.'].filter(Boolean).join('\n\n'),signal);return}
+  if(!text&&!S.key){bm.text=prefix||'Tell me what you would like to know about this file.';paint(bm);return}
+  if(sym&&!S.key){await reveal(bm,prefix,signal);return}
+  return remote(text||body.slice(0,300),atts,hist,bm,signal,prefix);
+}
+
+/* ------------------------------------------------------------ rendering */
+const CARDS=()=>{const p=db.patients[0]?.name||'Sarah Johnson';return[
+ ['users','Patients',[['List patients with diabetes'],['Patients older than 60'],['Add patient Ravi Patel, 40, Diabetes','fill']]],
+ ['calendar','Appointments',[['Show appointments tomorrow'],[`Book ${p} at 10:30 tomorrow`,'fill']]],
+ ['alert','Alerts and vitals',[['Show urgent alerts'],[`Check ${p} 80 120 80 97 37`,'fill']]],
+ ['stethoscope','Doctors and staff',[['Show cardiologists'],['Show directors']]],
+ ['building','Departments',[['List departments'],['Neurology department']]],
+ ['pill','Medicines',[['Medicine paracetamol'],['Price of azithromycin']]],
+ ['chart','Analytics',[['Give me an overview'],['Conditions breakdown']]],
+ ['heartbeat','Symptoms',[['I have a skin rash and itching'],['Which doctor for knee pain?']]],
+ ['globe','Ask anything',[['What is hypertension?'],['Explain how vaccines work']]],
+ ['cube','3D models',[['Show a 3D heart'],['Show a 3D brain']]]]};
+function hero(){
+  const h=new Date().getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  return`<div class="hero-in"><img class="hero-logo" src="${logo()}" alt="MediGuide AI"><h2>${g}. How can I help?</h2><p>Ask about your patients, appointments, medicines and departments, or anything else you want to know.</p><div class="cards">${CARDS().map(([i,t,ps])=>`<section class="cat"><h3>${ic(i,18)}<span>${t}</span></h3>${ps.map(([p,m])=>`<button type="button" class="prompt" data-${m==='fill'?'fill':'send'}="${esc(p)}">${esc(p)}</button>`).join('')}</section>`).join('')}</div></div>`;
+}
+const tools=m=>`<button type="button" class="tool" data-copy title="Copy" aria-label="Copy answer">${ic('copy',17)}</button><button type="button" class="tool" data-regen title="Try again" aria-label="Try again">${ic('refresh',17)}</button>`;
+function botHTML(m){
+  const typing=live.has(m)&&!m.text;
+  let h=typing?'<div class="dots" aria-label="Thinking"><i></i><i></i><i></i></div>':`<div class="md">${md(m.text)}</div>`;
+  if(m.card&&okUrl(m.card.url))h+=`<a class="wcard" href="${esc(m.card.url)}" target="_blank" rel="noopener noreferrer">${okUrl(m.card.img)?`<img src="${esc(m.card.img)}" alt="">`:''}<span><b>${esc(m.card.title)}</b><small>Read more on Wikipedia</small></span></a>`;
+  if(m.img&&Object.hasOwn(IMG,m.img))h+=`<div class="art">${IMG[m.img]}</div>`;
+  if(m.model&&!live.has(m)&&Object.hasOwn(MODELS,m.model))h+=`<canvas class="m3d" data-model="${esc(m.model)}" width="220" height="220" aria-label="3D ${esc(m.model)} model"></canvas>`;
+  if(m.chips?.length&&!live.has(m))h+=`<div class="chips2">${m.chips.map(c=>`<button type="button" class="chip" data-send="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+  return h;
+}
+function paint(m){
+  const d=els.get(m);if(!d||m.role==='user')return;
+  d.querySelector('.content').innerHTML=botHTML(m);
+  d.querySelector('.tools').innerHTML=live.has(m)?'':tools(m);
+  d.querySelectorAll('canvas[data-model]').forEach(c=>{if(typeof spin==='function')spin(c)});
+  if(stick)scrollEl.scrollTop=scrollEl.scrollHeight;
+}
+function mount(m){
+  const d=document.createElement('div');d.className='msg '+m.role;els.set(m,d);
+  if(m.role==='user'){
+    d.innerHTML=`<div class="bubble">${(m.photos||[]).filter(okThumb).map(p=>`<img class="up" src="${p}" alt="Attached photo">`).join('')}${m.docs?.length?`<div class="docs">${m.docs.map(n=>`<span>${ic('file',15)}${esc(n)}</span>`).join('')}</div>`:''}${m.text?`<div>${esc(m.text).replace(/\n/g,'<br>')}</div>`:''}</div>`;
+  }else{
+    d.innerHTML=`<img class="avatar" src="${logo()}" alt="MediGuide AI"><div class="bot"><div class="content"></div><div class="tools"></div></div>`;
+  }
+  thread.append(d);paint(m);
+}
+function renderHistory(){
+  const q=$i('chatq').value.toLowerCase();
+  const rows=chats.filter(c=>c.messages.length&&c.title.toLowerCase().includes(q)).sort((a,b)=>b.t-a.t);
+  $i('clearhist').disabled=!chats.some(c=>c.messages.length);
+  $i('history').innerHTML=rows.map(c=>`<div class="hi ${c===cur?'on':''}"><button type="button" class="open" data-chat="${esc(c.id)}">${esc(c.title)}</button><button type="button" class="x" data-delchat="${esc(c.id)}" aria-label="Delete chat" title="Delete chat">${ic('trash',16)}</button></div>`).join('')||`<p class="none">${q?'No matching chats':'No chats yet'}</p>`;
+}
+function renderAll(){
+  const has=cur&&cur.messages.length;
+  thread.innerHTML='';heroEl.hidden=!!has;thread.hidden=!has;
+  heroEl.innerHTML=has?'':hero();
+  if(has)cur.messages.forEach(mount);
+  $i('title').textContent=cur?.title||'New chat';
+  renderHistory();stick=true;scrollEl.scrollTop=has?scrollEl.scrollHeight:0;
+}
+
+/* ----------------------------------------------------------- sending */
+function setBusy(on){sendBtn.innerHTML=ic(on?'stop':'send');sendBtn.setAttribute('aria-label',on?'Stop':'Send');updateSend()}
+function updateSend(){sendBtn.disabled=!busy&&!input.value.trim()&&!pending.length}
+async function send(text){
+  if(busy)return;
+  text=(text||'').trim();
+  const atts=pending.splice(0,pending.length);renderPreviews();
+  if(!text&&!atts.length)return;
+  if(!cur)cur={id:uid(),title:'New chat',t:Date.now(),messages:[]};
+  const first=!cur.messages.length;
+  const um={role:'user',text,photos:atts.filter(a=>a.thumb).map(a=>a.thumb),docs:atts.filter(a=>a.kind!=='image').map(a=>a.name)};
+  const bm={role:'bot',text:''};
+  const hist=cur.messages.slice(-12);
+  cur.messages.push(um,bm);cur.t=Date.now();
+  if(first){cur.title=(text||atts[0].name).replace(/\s+/g,' ').slice(0,48);if(!chats.includes(cur))chats.unshift(cur)}
+  live.add(bm);busy=new AbortController();setBusy(true);stick=true;
+  if(first)renderAll();else{mount(um);mount(bm)}
+  $i('title').textContent=cur.title;renderHistory();
+  const signal=busy.signal;
+  try{await sleep(280+Math.random()*250);await reply(text,atts,hist,bm,signal)}
+  catch(e){if(e.name!=='AbortError')bm.text=(bm.text?bm.text+'\n\n':'')+'Sorry, something went wrong: '+(e.message||e)}
+  finally{
+    if(!bm.text)bm.text='_Stopped._';
+    live.delete(bm);busy=null;setBusy(false);paint(bm);persist();renderHistory();
+  }
+}
+function regen(){
+  if(busy||!cur)return;
+  const m=cur.messages,b=m.length-1;
+  if(m[b]?.role!=='bot'||m[b-1]?.role!=='user')return;
+  const u=m[b-1];if(u.photos?.length||u.docs?.length){toast('Attach the file again to retry');return}
+  m.splice(b-1,2);renderAll();send(u.text);
+}
+function clearHistory(){
+  if(busy)busy.abort();
+  if(!chats.some(c=>c.messages.length)){toast('There is no history to clear');return}
+  if(!confirm('Clear all chat history? This cannot be undone.'))return;
+  chats=[];cur=null;try{db.chat=[];save()}catch{}persist();renderAll();toast('History cleared');app.classList.remove('open');
+}
+$i('clearhist').onclick=clearHistory;
+const newChat=()=>{if(busy)return;cur=null;renderAll();input.focus();app.classList.remove('open')};
