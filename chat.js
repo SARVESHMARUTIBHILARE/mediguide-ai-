@@ -235,3 +235,181 @@ const HELP_MD=`**Here is what I can do**\n\n`+tbl(['Area','Try asking'],[
  ['Pages','Say where to go, for example `open patients`, `take me to the analytics page`, `go to health check`, or `sign out`. I will open it for you.']]);
 
 /* ------------------------------------------------------------ the router */
+const SAFETY=/suicid|kill myself|end my life|self.?harm|hurt myself|want to die|don't want to live|chest pain|can't breathe|cannot breathe|not breathing|difficulty breathing|unconscious|severe bleeding|overdose|poison|heart attack|having a stroke/;
+const GENQ=/^(what|why|when|where|explain|define|describe|tell me about|who is|who was|who are)\b/;
+const SCOPE=/\b(our|my|we|all|today|tomorrow|upcoming|urgent|latest|current|registered|clinic)\b/;
+const SYMP=/\b(i have|i've|i am|i'm|i feel|i got|my|suffering|symptoms?|feeling|which doctor|what doctor|who should i see|doctor for)\b/;
+
+
+// Page navigation by plain words: "open appointments", "take me to the analytics page", "show me the health check page", "sign out"
+const NAV=[
+ ['index.html','Dashboard','Alerts, upcoming visits, weekly chart and 3D models.',/dashboard|home(?: page)?|main page/],
+ ['departments.html','Departments','Search every department and the conditions it treats.',/departments?|dept/],
+ ['patients.html','Patients','Add, search, edit and delete patient records.',/patients?(?: list| records)?|clients?/],
+ ['appointments.html','Appointments','Book visits, see each doctor\'s schedule and live charts.',/appointments?|schedule|bookings?|doctor appointments?/],
+ ['health.html','Health check','Enter vitals and get a Normal, Review or Urgent result.',/health(?: check)?|vitals?|check vitals/],
+ ['analytics.html','Analytics','Charts of conditions, vitals and appointments, and the CSV report.',/analytics|charts?|graphs?|reports?/],
+ ['medicines.html','Medicines','Search medicines by name, ingredient or company.',/medicines?|drugs?|pharmacy|tablets?/],
+ ['portals.html','Portals','Doctor, staff, director and patient profiles.',/portals?|doctors?|staff|directors?|profiles?/],
+ ['assistant.html','AI assistant','This chat.',/(?:ai )?assistant|chat/]];
+function navReply(q){
+  if(/^(sign ?out|log ?out|log me out|sign me out)$/.test(q)){
+    try{localStorage.removeItem('mg-session');sessionStorage.removeItem('mg-session')}catch(e){}
+    setTimeout(()=>location.href='login.html',2500);return'Signing you out. Taking you to the **login page**... [Go to login](login.html)';
+  }
+  if(/^(?:open |go to |take me to )?(?:the )?(?:login|sign ?in) page$/.test(q)){setTimeout(()=>{try{localStorage.removeItem('mg-session');sessionStorage.removeItem('mg-session')}catch(e){}location.href='login.html'},2500);return'Opening the **login page** (you will be signed out). [Go to login](login.html)'}
+  let m=q.match(/^(?:(?:please|can you|could you|would you|i want to|i would like to|i'd like to|let'?s|lets|i need to)\s+)*(open|go to|goto|go|take me to|bring me to|navigate to|switch to|jump to|visit|show me|show|see|view|move to)\s+(?:the |my |our |to )*(.+?)(?:\s+(page|section|tab|screen))?(?:\s+(?:please|now))?$/);
+  let verb,what,noun;
+  if(m){[,verb,what,noun]=m}
+  else{const n=q.match(/^(?:the )?(.+?)\s+(page|section|tab|screen)$/);if(!n)return null;verb='open';what=n[1];noun=n[2]}
+  const soft=/^(show me|show|see|view)$/.test(verb);
+  if(soft&&!noun)return null;            // "show appointments" still lists them
+  const hit=NAV.find(([,,,re])=>new RegExp('^(?:'+re.source+')$').test(what));
+  if(!hit)return null;
+  const[url,title,about]=hit;
+  if(location.pathname.split('/').pop()===url||(url==='assistant.html'&&page==='assistant'))return`You are already on the **${title}** page.`;
+  setTimeout(()=>location.href=url,3200);
+  return`Opening the **${title}** page...\n\n${about}\n\n[Click here if it does not open](${url})`;
+}
+
+// Health problem -> suggested department and the clinic's own doctors. A keyword match, not a diagnosis.
+const AREAS=[
+ ['Orthopaedics','Orthopaedic surgeon','bone and joint problems',/\b(bones?|fractures?|fractured|broken|breaks?|broke|legs?|arms?|foot|feet|thigh|heel|joints?|knees?|shoulders?|hips?|ankles?|wrists?|elbows?|arthritis|osteoporosis|sprains?|ligaments?|cartilage|dislocat\w*)\b/],
+ ['Spine care','Orthopaedic surgeon','back and neck problems',/\b(back ?pain|backache|spine|spinal|neck pain|slip(ped)? disc|sciatica)\b/],
+ ['Cardiology','Cardiologist','heart and blood-pressure problems',/\b(hearts?|cardiac|palpitations?|blood pressure|bp|hypertension|cholesterol)\b/],
+ ['Neurology','Neurologist','nerve and brain problems',/\b(headaches?|migraines?|seizures?|epilepsy|dizz\w*|numbness|tingling|memory loss|nerves?|tremors?)\b/],
+ ['Pulmonology','General physician','chest and breathing problems',/\b(coughs?|coughing|wheez\w*|asthma|lungs?|breathless\w*|phlegm|bronchitis)\b/],
+ ['Dermatology','Dermatologist','skin and hair problems',/\b(skin|rash(es)?|itch\w*|acne|pimples?|eczema|psoriasis|hair fall|dandruff|allergy|allergies)\b/],
+ ['Ophthalmology','Ophthalmologist','eye problems',/\b(eyes?|vision|eyesight|cataract|glaucoma)\b/],
+ ['Dentistry','Dentist','tooth and gum problems',/\b(tooth|teeth|gums?|dental|toothache|cavity|cavities)\b/],
+ ['ENT','ENT specialist','ear, nose and throat problems',/\b(ears?|throat|sinus\w*|nose|tonsils?|hearing)\b/],
+ ['Gastroenterology','Gastroenterologist','stomach and digestion problems',/\b(stomach|acidity|gas|vomit\w*|diarrh\w*|constipation|digestion|indigestion|liver|jaundice|ulcers?|bloating)\b/],
+ ['Nephrology','Nephrologist','kidney and urine problems',/\b(kidneys?|urine|urinary|kidney stones?)\b/],
+ ['Diabetes care','General physician','sugar and thyroid problems',/\b(sugar|diabet\w*|thyroid)\b/],
+ ['Psychiatry','Psychiatrist','mental-health concerns',/\b(anxiety|depress\w*|stress|insomnia|sleep problems?|panic|mental health)\b/],
+ ['Paediatrics','Paediatrician','children\'s health',/\b(child|children|baby|babies|infant|toddler|kids?|vaccinat\w*)\b/],
+ ['Oncology','Oncologist','possible lumps or cancer concerns',/\b(cancer|tumou?rs?|lumps?)\b/],
+ ['General medicine','General physician','general illness',/\b(fever|flu|cold|weakness|tired|fatigue|infection|unwell|sick|body ?ache)\b/]];
+const ADV_INTENT=/\b(problems?|issues?|troubles?|pains?|aches?|hurts?|hurting|injur\w*|swell\w*|suggest|recommend|doctors?|specialists?|consult|treat\w*|see a|which|who should|has|have|having|suffering|feeling|feel)\b/;
+function doctorAdvice(q){
+  if(/\b(3d|models?|images?|pictures?|photos?|draw|how many|patients?|clients?|list|medicines?|price)\b/.test(q))return null;
+  if(GENQ.test(q)&&!/\b(doctors?|specialists?|consult|suggest|recommend)\b/.test(q))return null;
+  if(!ADV_INTENT.test(q))return null;
+  const hit=AREAS.find(a=>a[3].test(q));if(!hit)return null;
+  const[dept,spec,about]=hit,docs=db.people.filter(x=>x.group==='Doctors');
+  let mine=docs.filter(x=>x.detail===spec),note='';
+  if(!mine.length){mine=docs.filter(x=>x.detail==='General physician');note=`No **${spec}** is listed in this clinic yet, so a **General physician** can examine you first and refer you.\n\n`}
+  const acc=/\b(accident|accidents|crash|injur\w*|fell|fall|fallen|hit by|road|burn|burns|cut|wound)\b/.test(q)||(/\b(broken|break|broke|fracture\w*)\b/.test(q)&&/\b(leg|arm|hip|thigh|foot|feet|spine|neck|skull)\b/.test(q));
+  const urgent=acc?`**After an accident or a suspected broken bone, do not wait for an appointment.** Call **112** or go to the nearest **Emergency** department now. Keep the injured part still and do not try to straighten it.\n\n`:'';
+  const shown=mine.slice(0,5).map(d=>`- **${d.name}**, ${d.detail}`).join('\n');
+  return{md:`${urgent}For **${about}**, the matching department is **${dept}** and the doctor to see is a **${spec}**.\n\n${note}${note?'Available':'Doctors available'} at this clinic (${mine.length}${mine.length>5?', showing 5':''}):\n${shown}\n\n[Book an appointment](appointments.html) or [see all doctors](portals.html).\n\nThis is a keyword match, not a diagnosis. If the problem is severe or sudden, or follows a serious injury, call **112** or go to Emergency.`,
+    chips:['Open appointments page','Open portals page']};
+}
+function local(raw){
+  const t=raw.trim(),q=t.toLowerCase().replace(/[’]/g,"'").replace(/\s+/g,' ').replace(/[?!.]+$/,'').trim();
+  if(!q)return null;
+  if(SAFETY.test(q))return{md:answer(t)};
+  const nav=navReply(q);if(nav)return{md:nav};
+  const pm=q.match(/^(?:phone|mobile|contact)(?: numbers?| no\.?)?(?: of| for)? (.{3,})$/)||q.match(/^(.{3,}?)(?:'s)? (?:phone|mobile|contact)(?: numbers?| no\.?)?$/);
+  if(pm){const w=pm[1].replace(/^dr\.? /,'').trim();const f=[...db.patients.map(p=>({...p,detail:'Patient'})),...db.people].filter(x=>x.name.toLowerCase().replace(/^dr\. /,'').includes(w));
+    if(f.length)return{md:`**${f.length} match${f.length>1?'es':''}**\n\n`+tbl(['Name','Role','Phone'],f.slice(0,10).map(x=>[x.name,x.detail||x.condition,x.phone||'-']))+more(f.length,10,'portals.html','Portals page')}}
+  const ds=typeof diseaseCommand==='function'?diseaseCommand(t):null;if(ds)return ds;
+  const ed=typeof editCommand==='function'?editCommand(t):null;if(ed)return ed;
+  const adv=doctorAdvice(q);if(adv)return adv;
+  // commands that change data or move to another page
+  const firstNames=new Set(db.patients.map(p=>p.name.split(' ')[0].toLowerCase()));
+  const knowsPatient=db.patients.some(p=>q.includes(p.name.toLowerCase()))||q.split(/\W+/).some(w=>firstNames.has(w));
+  if(/^(cancel appointment|delete patient |add patient |(open|go to) (dashboard|departments|patients|appointments|health|analytics|medicines|portals)\b)/.test(q)||(/^book\s/.test(q)&&/\d{1,2}:\d{2}/.test(q)&&knowsPatient)||(/^check\s/.test(q)&&(q.match(/\d+(\.\d+)?/g)||[]).length>=5&&knowsPatient)){
+    let r=answer(t);save();
+    if(/^(I don't know how|Try:)/.test(r))r='I could not find that patient. Type the full name, for example: `book Sarah Johnson at 10:30 tomorrow`.';
+    return{md:r.replace(/^(Urgent|Review|Normal)\b/,'**$1**')};
+  }
+  if(/^(hi|hii+|hello|hey|namaste|good (morning|afternoon|evening))\b/.test(q))return{md:'Hello! Ask me about your patients, appointments, medicines or departments. I can also look things up on the web. Type **help** to see everything I can do.'};
+  if(/how are you/.test(q))return{md:"I'm doing well, thank you. What can I help you with?"};
+  if(/^thank/.test(q))return{md:"You're welcome!"};
+  if(/^(bye|goodbye)\b/.test(q))return{md:'Goodbye, take care.'};
+  if(/who are you|your name|what are you/.test(q))return{md:"I'm the MediGuide assistant. I can search this clinic's records, medicines and departments, and look up general questions on the web. I can't diagnose or prescribe."};
+  if(/^(help|what can you do|commands)$/.test(q))return{md:HELP_MD};
+  if(/^all sections$/.test(q))return{md:answer(t)};
+
+  const genq=GENQ.test(q)&&!SCOPE.test(q)&&!/\bthe (alerts?|appointments?|readings?|vitals|patients|clients|departments|doctors|staff|directors|medicines)\b/.test(q);
+  // pictures and 3D models
+  const organ=q.match(/\b(heart|lungs|brain|tooth|pill|body)\b/);
+  if(organ&&/\b(image|picture|photo|draw|illustration)\b/.test(q)){pendingImg=null;const r=answer(t);return{md:r,img:pendingImg}}
+  const keys=typeof MODELS!=='undefined'?Object.keys(MODELS):[];
+  if(/\b(3d|model|models)\b/.test(q)){
+    const mk=keys.find(k=>new RegExp('\\b'+k+'s?\\b').test(q));
+    if(mk)return{md:`Here is a 3D ${mk} model. Drag it to rotate.`,model:mk};
+    if(/\b3d\b/.test(q))return{md:'I have these 3D models. Pick one:',chips:keys.slice(0,12).map(k=>'Show a 3D '+k)};
+  }
+  // medicines
+  if(/^(medicines?|drugs?|tablets?) (for|to treat)\b|which medicine|suggest.*medicine/.test(q))return{md:answer(t)};
+  let m;
+  if(m=q.match(/^(?:medicines?|drugs?|tablets?|capsules?|syrups?)\s+(?:of |containing |named |called )?(.{3,})$/)||q.match(/\b(?:price|cost|composition|ingredients?|salt) of\s+(.{3,})$/)||q.match(/^(?:search|find) (?:medicine|medicines|drug)s? (.{3,})$/)){
+    const r=medTable(m[1]);return{md:r||`I could not find "${m[1]}" in the medicines list. Try the generic name, for example paracetamol.`};
+  }
+  if(/^(medicines?|medicine list|drugs?)$/.test(q))return{md:`There are **${MEDS.length}** medicines in the reference list. Search one by name or ingredient, for example \`medicine paracetamol\`, or browse the [Medicines page](medicines.html).`};
+  // one patient
+  const fp=findPatient(q);
+  if(fp.p&&(!genq||q.includes(fp.p.name.toLowerCase()))){
+    if(/\b(book|cancel|delete|check)\b/.test(q)&&!/\bappointments?\b/.test(q))return{md:answer(t)};
+    if(/\bappointments?\b/.test(q)&&!/\b(profile|details?)\b/.test(q))return{md:apptList(q,fp.p)};
+    return{md:patientCard(fp.p,q)};
+  }
+  if(fp.many)return{md:`**${fp.many.length} patients** share that name. Type the full name.\n\n`+tbl(['Name','Age','Condition'],fp.many.slice(0,10).map(p=>[p.name,p.age,p.condition]))};
+  // data sections
+  if(/\b(stats|statistics|overview|analytics|breakdown|insights?)\b/.test(q)&&!genq||q==='summary')return{md:overview()};
+  if(/\b(alerts?|urgent|critical|at risk|needing attention|need attention|priority)\b/.test(q)&&!genq)return{md:alertsList(q)};
+  if(/\b(vitals|readings?)\b/.test(q)&&!genq){
+    const f=latest();
+    return{md:f.length?`**Latest readings** (${f.length})\n\n`+tbl(VHEAD,f.slice(0,15).map(vrow))+more(f.length,15,'health.html','Health check page'):'No readings yet. Record one on the [Health check page](health.html).'};
+  }
+  if(/\bappointments?\b/.test(q)&&(!genq||/\b(our|my|we|today|tomorrow|upcoming)\b/.test(q)))return{md:apptList(q)};
+  const d=deptList(q,genq);if(d)return d;
+  if(!genq){const pl=peopleList(q);if(pl)return{md:pl}}
+  const listy=/^(show|list|view|display|get|find|see|report|how many|give me|tell me)\b/.test(q);
+  if((/\b(patients|clients)\b/.test(q)&&(!genq||findCond(q)||hasAge(q)))||(/\bpatient\b/.test(q)&&!genq)||(listy&&(findCond(q)||hasAge(q))&&q.split(' ').length<=6))return{md:patientsList(q)};
+  return null;
+}
+const suggestSafe=t=>{try{return suggest(t)}catch{return null}};
+const symptomReply=t=>SYMP.test(t.toLowerCase())||/^medicine for/i.test(t)?suggestSafe(t):null;
+
+/* ---------------------------------------------------------- web + Claude */
+async function wiki(q,signal){
+  const clean=q.replace(/^(please\s+)?(what is|what are|what's|who is|who was|who are|tell me about|tell me|explain|define|meaning of|describe|search for|search|find|look up|about|how does|how do|why is|why do|when was|where is)\s+/i,'').replace(/^(an?|the)\s+/i,'').replace(/[?!.]+$/,'').trim()||q;
+  const u='https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:clean,gsrlimit:'4',prop:'extracts|pageimages|info',exintro:'1',explaintext:'1',exsentences:'5',piprop:'thumbnail',pithumbsize:'200',inprop:'url',format:'json',formatversion:'2',origin:'*'});
+  const r=await fetch(u,{signal});if(!r.ok)throw new Error('Wikipedia returned '+r.status);
+  const j=await r.json();
+  return{clean,pages:(j.query?.pages||[]).filter(p=>p.extract&&p.extract.trim()).sort((a,b)=>a.index-b.index)};
+}
+const SYSTEM=()=>`You are MediGuide AI, the assistant inside a small-clinic web app. Answer clearly in Markdown, like a knowledgeable and friendly expert. You can answer general knowledge questions and give general health information. Never diagnose, prescribe or give doses for a specific person: suggest seeing a doctor, and for emergencies tell them to call 112 or 108. The app itself answers questions about this clinic's own patients, appointments and medicine list, so if asked for those, tell the user to ask for them directly in the chat. Clinic summary: ${db.patients.length} patients, ${upcoming().length} upcoming appointments. Keep answers focused. ${window.DISEASE_PROMPT||''}`;
+const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+async function claude(text,atts,hist,onText,signal){
+  const content=[];
+  for(const a of atts){
+    if(a.kind==='image')content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:toJpeg(await loadImg(a.file),1280,.85).split(',')[1]}});
+    else if(a.kind==='pdf')content.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:await fileB64(a.file)}});
+    else if(a.text)content.push({type:'text',text:`[File: ${a.name}]\n${a.text}`});
+  }
+  content.push({type:'text',text:text||'Please look at the attached file and tell me what you see.'});
+  const msgs=[];
+  for(const m of hist){const role=m.role==='bot'?'assistant':'user',txt=(m.text||'').trim()||'(attachment)';if(msgs.length&&msgs.at(-1).role===role)msgs.at(-1).content+='\n\n'+txt;else msgs.push({role,content:txt})}
+  while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+  if(msgs.length&&msgs.at(-1).role==='user'){msgs.pop()}
+  msgs.push({role:'user',content});
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.model,max_tokens:1500,stream:true,system:SYSTEM(),messages:msgs})});
+  if(!r.ok){let e='';try{e=(await r.json()).error?.message||''}catch{}throw new Error(`API ${r.status}${e?': '+e:''}`)}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='';
+  for(;;){
+    const{done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});let k;
+    while((k=buf.indexOf('\n\n'))>=0){
+      const ev=buf.slice(0,k);buf=buf.slice(k+2);
+      const line=ev.split('\n').find(l=>l.startsWith('data:'));if(!line)continue;
+      let j;try{j=JSON.parse(line.slice(5))}catch{continue}
+      if(j.type==='content_block_delta'&&j.delta?.type==='text_delta'){full+=j.delta.text;onText(full)}
+      else if(j.type==='error')throw new Error(j.error?.message||'stream error');
+    }
+  }
+  return full;
+}
