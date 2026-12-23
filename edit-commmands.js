@@ -206,4 +206,12 @@ function editCommand(raw){
     if(phone&&!FIELD.phone(phone))return ok('That phone number does not look right.',false);
     snap();db.patients.push({id:uid(),name:n,age:a,condition:c,phone});commit();return ok(`Added patient **${n}**, ${a}, ${c}.`)}
 
-  /* ----- looks like an edit bu
+    /* ----- looks like an edit but I could not read it: show examples instead of guessing ----- */
+  if(/^(?:update|change|edit|set|rename|reschedule|move|assign|modify|correct)\b/.test(q)&&(/\b(patients?|clients?|appointments?|doctors?|dr|staff|directors?|nurse|departments?|readings?|vitals?|heart rate|oxygen|age|condition|phone|speciality|specialty)\b/.test(q)||findPatient(q).p||findPatient(q).amb)){
+    const e=/appointment|reschedul|book|visit/.test(q)?'appointment':/doctor|dr\b|staff|director|nurse|speciality|specialty/.test(q)?'doctor':/department/.test(q)?'department':/heart|pulse|oxygen|spo2|temperature|bp|reading|vital/.test(q)?'vitals':/patient|client|age|condition|phone|name|sarah/.test(q)||true?'patient':'patient';
+    return ok(`I could not understand that change. Here is how to ${e==='doctor'?'edit doctors, staff and directors':'edit '+e+' records'}:\n\n${EX[e].split(', ').map(x=>'- '+x).join('\n')}\n\nSay **help** to see every command.`,false)}
+  return null;
+}
+window.editCommand=editCommand;
+window.EDIT_HELP=EX;
+})();
