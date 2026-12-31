@@ -1,9 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
 
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+
   <url>
-    <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/</loc>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/index.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>1.0000</priority>
   </url>
   <url>
-    <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/login.html</loc>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/departments.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/patients.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/appointments.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/health.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/analytics.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/medicines.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/portals.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://sarveshmarutibhilare.github.io/mediguide-ai-/assistant.html</loc>
+       <lastmod>2026-12-30T00:36:42+00:00</lastmod>
+       <priority>0.8000</priority>
   </url>
 </urlset>
